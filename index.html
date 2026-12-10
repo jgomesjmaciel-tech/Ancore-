@@ -451,3 +451,381 @@ Responda algumas perguntas e descubra uma opção de proteção adequada ao seu 
         Caminhão
       </button>
     </div>
+
+    <input type="hidden" id="veiculo" name="veiculo">
+
+    <div class="field">
+      <label for="modelo">Modelo do veículo</label>
+      <input id="modelo" name="modelo" type="text"
+        placeholder="Ex.: Gol, Honda CG, Hilux..." required>
+    </div>
+
+    <div class="field">
+      <label for="ano">Ano do veículo</label>
+      <select id="ano" name="ano" required>
+        <option value="">Selecione o ano</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="placa">Placa do veículo</label>
+      <input id="placa" name="placa" type="text"
+        placeholder="ABC1D23 ou ABC-1234" maxlength="8"
+        autocapitalize="characters" required>
+      <span class="hint">Padrão Mercosul (ABC1D23) ou antigo (ABC1234 / ABC-1234)</span>
+    </div>
+
+    <div id="erroEtapa2" class="result error"></div>
+
+    <div class="buttons">
+      <button type="button" class="btn btn-secondary" onclick="voltar()">
+        Voltar
+      </button>
+      <button type="button" class="btn btn-primary" onclick="avancar()">
+        Continuar
+      </button>
+    </div>
+  </section>
+
+  <!-- ETAPA 3 -->
+  <section class="step">
+    <h2 class="step-title">Seu perfil de proteção</h2>
+    <p class="step-desc">
+      Agora queremos entender o tipo de proteção e investimento que fazem sentido para você.
+    </p>
+
+    <div class="field">
+      <label for="protecao">Qual proteção você procura?</label>
+      <select id="protecao" name="protecao" required>
+        <option value="">Selecione uma opção</option>
+        <option value="Roubo e furto">Roubo e furto</option>
+        <option value="Proteção completa">Proteção completa</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="valor">Qual o valor aproximado do seu veículo?</label>
+      <select id="valor" name="valor" required>
+        <option value="">Selecione uma faixa</option>
+        <option value="R$ 10 mil a R$ 30 mil">R$ 10 mil a R$ 30 mil</option>
+        <option value="R$ 30 mil a R$ 60 mil">R$ 30 mil a R$ 60 mil</option>
+        <option value="R$ 60 mil a R$ 90 mil">R$ 60 mil a R$ 90 mil</option>
+        <option value="R$ 90 mil a R$ 150 mil">R$ 90 mil a R$ 150 mil</option>
+        <option value="R$ 150 mil a R$ 200 mil">R$ 150 mil a R$ 200 mil</option>
+        <option value="Acima de R$ 200 mil">Acima de R$ 200 mil</option>
+        <option value="Não sei informar">Não sei informar</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="investimento">Quanto pretende investir mensalmente?</label>
+      <select id="investimento" name="investimento" required>
+        <option value="">Selecione uma opção</option>
+        <option value="Até R$ 100">Até R$ 100</option>
+        <option value="R$ 100 a R$ 200">R$ 100 a R$ 200</option>
+        <option value="R$ 200 a R$ 300">R$ 200 a R$ 300</option>
+        <option value="R$ 300 a R$ 400">R$ 300 a R$ 400</option>
+        <option value="R$ 400 a R$ 500">R$ 400 a R$ 500</option>
+        <option value="R$ 500 a R$ 600">R$ 500 a R$ 600</option>
+        <option value="R$ 600 a R$ 700">R$ 600 a R$ 700</option>
+        <option value="Acima de R$ 700">Acima de R$ 700</option>
+        <option value="Não tenho limite definido">Não tenho limite definido</option>
+      </select>
+    </div>
+
+    <div class="buttons">
+      <button type="button" class="btn btn-secondary" onclick="voltar()">
+        Voltar
+      </button>
+      <button type="submit" class="btn btn-primary" id="enviar">
+        Solicitar simulação
+      </button>
+    </div>
+
+    <div id="resultado" class="result"></div>
+  </section>
+
+</form>
+
+<div id="telaFinal" class="tela-final">
+  <div class="tela-final-icon">✓</div>
+  <h2>Cadastro recebido!</h2>
+  <p>Obrigado por confiar na Ancore.</p>
+  <p>Suas informações foram enviadas com sucesso. Em breve, um consultor entrará em contato pelo WhatsApp.</p>
+</div>
+
+</main>
+
+<div class="footer">
+  ANCORE PROTEÇÃO VEICULAR
+</div>
+
+</div>
+
+<script>
+const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbyeI6sPOgZZNYvL8kglSY5w4Opppa-DD3SInX_3fG7NlFkhQXcEZ_hG1qkqSf-dKtN9Jw/exec";
+
+const UFS_VALIDAS = [
+  "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA",
+  "MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN",
+  "RS","RO","RR","SC","SP","SE","TO"
+];
+
+let etapaAtual = 0;
+
+const etapas = document.querySelectorAll(".step");
+const formulario = document.getElementById("formulario");
+const telaFinal = document.getElementById("telaFinal");
+const barra = document.getElementById("barra");
+const etapaTexto = document.getElementById("etapaTexto");
+const porcentagem = document.getElementById("porcentagem");
+
+const nomeInput = document.getElementById("nome");
+const whatsappInput = document.getElementById("whatsapp");
+const cidadeNomeInput = document.getElementById("cidadeNome");
+const estadoUfSelect = document.getElementById("estadoUf");
+const cidadeInput = document.getElementById("cidade");
+const anoSelect = document.getElementById("ano");
+const placaInput = document.getElementById("placa");
+
+(function popularAnos() {
+  const anoMaximo = 2027;
+  const anoMinimo = 1970;
+  for (let ano = anoMaximo; ano >= anoMinimo; ano--) {
+    const opt = document.createElement("option");
+    opt.value = String(ano);
+    opt.textContent = String(ano);
+    anoSelect.appendChild(opt);
+  }
+})();
+
+whatsappInput.addEventListener("input", function() {
+  let digitos = whatsappInput.value.replace(/\D/g, "").slice(0, 11);
+
+  if (digitos.length === 0) {
+    whatsappInput.value = "";
+    return;
+  }
+
+  if (digitos.length <= 2) {
+    whatsappInput.value = "(" + digitos;
+  } else if (digitos.length <= 7) {
+    whatsappInput.value = "(" + digitos.slice(0, 2) + ") " + digitos.slice(2);
+  } else {
+    whatsappInput.value =
+      "(" + digitos.slice(0, 2) + ") " +
+      digitos.slice(2, 7) + "-" +
+      digitos.slice(7);
+  }
+});
+
+placaInput.addEventListener("input", function() {
+  placaInput.value = placaInput.value.toUpperCase().replace(/\s+/g, "").slice(0, 8);
+});
+
+function validarWhatsapp() {
+  const digitos = whatsappInput.value.replace(/\D/g, "");
+  return /^[1-9]{2}9\d{8}$/.test(digitos);
+}
+
+function extrairCidadeEUf() {
+  let cidadeLimpa = cidadeNomeInput.value.trim();
+  let uf = estadoUfSelect.value.toUpperCase();
+
+  const matchComUf = cidadeLimpa.match(/^(.+?)\s*(?:[-–—\/|,])\s*([a-zA-Z]{2})$/);
+  if (matchComUf) {
+    cidadeLimpa = matchComUf[1].trim();
+    const ufDigitada = matchComUf[2].toUpperCase();
+    if (UFS_VALIDAS.includes(ufDigitada)) {
+      uf = ufDigitada;
+      estadoUfSelect.value = ufDigitada;
+    }
+  }
+
+  cidadeLimpa = cidadeLimpa.replace(/\s*[-–—\/|,]\s*$/, "").trim();
+  return { cidade: cidadeLimpa, uf };
+}
+
+function validarCidadeUF() {
+  const { cidade, uf } = extrairCidadeEUf();
+  return cidade.length >= 2 && UFS_VALIDAS.includes(uf);
+}
+
+function normalizarCidadeUF() {
+  const { cidade, uf } = extrairCidadeEUf();
+  if (!cidade) return "";
+  cidadeNomeInput.value = cidade;
+  return `${cidade} - ${uf}`;
+}
+
+function validarPlaca() {
+  const limpa = placaInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const antiga = /^[A-Z]{3}[0-9]{4}$/;
+  const mercosul = /^[A-Z]{3}[0-9][A-Z][0-9]{2}$/;
+  return antiga.test(limpa) || mercosul.test(limpa);
+}
+
+function limparErros() {
+  document.getElementById("erroEtapa1").textContent = "";
+  document.getElementById("erroEtapa2").textContent = "";
+  document.getElementById("resultado").textContent = "";
+}
+
+function atualizarEtapa() {
+  etapas.forEach((etapa, indice) => {
+    etapa.classList.toggle("active", indice === etapaAtual);
+  });
+
+  const progresso = ((etapaAtual + 1) / etapas.length) * 100;
+
+  barra.style.width = progresso + "%";
+  etapaTexto.textContent = "Etapa " + (etapaAtual + 1) + " de 3";
+  porcentagem.textContent = Math.round(progresso) + "%";
+
+  limparErros();
+  window.scrollTo(0, 0);
+}
+
+function avancar() {
+  limparErros();
+
+  if (etapaAtual === 0) {
+    const erro1 = document.getElementById("erroEtapa1");
+
+    if (!nomeInput.value.trim() || nomeInput.value.trim().length < 2) {
+      erro1.textContent = "Digite seu nome completo.";
+      nomeInput.focus();
+      return;
+    }
+
+    if (!validarWhatsapp()) {
+      erro1.textContent = "Informe um celular válido com DDD e 9 dígitos: (00) 90000-0000.";
+      whatsappInput.focus();
+      return;
+    }
+
+    if (!validarCidadeUF()) {
+      erro1.textContent = "Informe sua cidade e selecione o estado (UF).";
+      cidadeNomeInput.focus();
+      return;
+    }
+
+    cidadeInput.value = normalizarCidadeUF();
+  }
+
+  if (etapaAtual === 1) {
+    const erro2 = document.getElementById("erroEtapa2");
+    const veiculo = document.getElementById("veiculo").value;
+    const modelo = document.getElementById("modelo");
+
+    if (!veiculo) {
+      erro2.textContent = "Selecione o tipo de veículo para continuar.";
+      return;
+    }
+
+    if (!modelo.value.trim()) {
+      erro2.textContent = "Informe o modelo do veículo.";
+      modelo.focus();
+      return;
+    }
+
+    if (!anoSelect.value) {
+      erro2.textContent = "Selecione o ano do veículo.";
+      anoSelect.focus();
+      return;
+    }
+
+    if (!validarPlaca()) {
+      erro2.textContent = "Digite uma placa válida no padrão Mercosul (ABC1D23) ou antigo (ABC1234).";
+      placaInput.focus();
+      return;
+    }
+
+    placaInput.value = placaInput.value.toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  }
+
+  if (etapaAtual < etapas.length - 1) {
+    etapaAtual++;
+    atualizarEtapa();
+  }
+}
+
+function voltar() {
+  if (etapaAtual > 0) {
+    etapaAtual--;
+    atualizarEtapa();
+  }
+}
+
+function selecionarVeiculo(tipo, elemento) {
+  document.querySelectorAll(".vehicle-option").forEach(botao => {
+    botao.classList.remove("selected");
+  });
+
+  elemento.classList.add("selected");
+  document.getElementById("veiculo").value = tipo;
+  document.getElementById("erroEtapa2").textContent = "";
+}
+
+formulario.addEventListener("submit", function(event) {
+  event.preventDefault();
+
+  const botao = document.getElementById("enviar");
+  const resultado = document.getElementById("resultado");
+  const protecao = document.getElementById("protecao");
+  const valor = document.getElementById("valor");
+  const investimento = document.getElementById("investimento");
+
+  if (!protecao.value || !valor.value || !investimento.value) {
+    resultado.textContent = "Preencha todas as opções da etapa 3 para enviar.";
+    resultado.className = "result error";
+    return;
+  }
+
+  if (!validarWhatsapp() || !validarCidadeUF() || !validarPlaca()) {
+    resultado.textContent = "Revise os dados de WhatsApp, cidade/UF ou placa antes de enviar.";
+    resultado.className = "result error";
+    return;
+  }
+
+  cidadeInput.value = normalizarCidadeUF();
+
+  const dados = Object.fromEntries(
+    new FormData(formulario).entries()
+  );
+
+  botao.disabled = true;
+  botao.textContent = "Enviando...";
+  resultado.textContent = "Enviando seus dados...";
+  resultado.className = "result";
+
+  fetch(URL_APPS_SCRIPT, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(dados)
+  })
+  .then(function() {
+    formulario.reset();
+    estadoUfSelect.value = "PB";
+    cidadeInput.value = "";
+    document.querySelectorAll(".vehicle-option").forEach(function(item) {
+      item.classList.remove("selected");
+    });
+
+    formulario.style.display = "none";
+    telaFinal.style.display = "block";
+    window.scrollTo(0, 0);
+  })
+  .catch(function(erro) {
+    resultado.textContent = "Não foi possível enviar. Tente novamente.";
+    resultado.className = "result error";
+    botao.disabled = false;
+    botao.textContent = "Solicitar simulação";
+    console.error(erro);
+  });
+});
+</script>
+
+</body>
+</html>
